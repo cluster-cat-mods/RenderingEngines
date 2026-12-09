@@ -22,7 +22,7 @@ namespace core
         Texture specularMap = Texture(glm::vec3(0.0f));
 
         glm::vec4 color = glm::vec4(1.0f, 1.0f, 1.0f, 0.1f);
-        float specularStrength = 0.0f;
+        float specularStrength = 0.0000001f;
 
 
     public:

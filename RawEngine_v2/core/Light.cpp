@@ -2,10 +2,11 @@
 
 namespace core
 {
-    Light::Light(core::Transform transform, glm::vec4 color)
+    Light::Light(core::Transform transform, glm::vec4 color, float strength)
     {
         this->transform = transform;
         this->color = color;
+        this->strength = strength;
     }
 
     glm::vec4 Light::GetColor()
@@ -16,4 +17,14 @@ namespace core
     {
         this->color = color;
     }
+
+    float Light::GetStrength()
+    {
+        return this->strength;
+    }
+    void Light::SetStrength(float strength)
+    {
+        this->strength = strength;
+    }
+
 }

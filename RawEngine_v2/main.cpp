@@ -176,7 +176,7 @@ void GenerateImGuiObject(core::Model *model, GLFWwindow* window)
                 model->material.SetColor(newColor);
             }
             float newSpecularStrength = model->material.GetSpecularStrength();
-            if (ImGui::DragFloat("Specular Strength", &newSpecularStrength, 0.01f, 0.0f, 1.0f))
+            if (ImGui::DragFloat("Specular Strength", &newSpecularStrength, 0.001f, 0.0000001f, 1.0f))
             {
                 model->material.SetSpecularStrength(newSpecularStrength);
             }
@@ -259,6 +259,11 @@ void generateImGuiObject(core::Light *light)
         {
             light->SetColor(glm::vec4(newCol, 1));
         }
+        float newStr = light->GetStrength();
+        if (ImGui::SliderFloat("Strength", &newStr, 0.001f, 50.0f))
+        {
+            light->SetStrength(newStr);
+        }
     }
 
 }
@@ -322,9 +327,6 @@ int main()
     const GLuint lightVertexShader = generateShader("defaultAssets/shaders/model_default.vs", GL_VERTEX_SHADER);
     const GLuint lightFragmentShader = generateShader("defaultAssets/shaders/light_default.fs", GL_FRAGMENT_SHADER);
 
-    const GLuint frameBufferVertexShader = generateShader("defaultAssets/shaders/framebuffer_default.vs", GL_VERTEX_SHADER);
-    const GLuint frameBufferFragmentShader = generateShader("defaultAssets/shaders/framebuffer_default.fs", GL_FRAGMENT_SHADER);
-
     int success;
     char infoLog[512];
     const unsigned int gizmoShaderProgram = glCreateProgram();
@@ -342,21 +344,6 @@ int main()
 
     GLint gizmo_mvpMatrixUniform = glGetUniformLocation(gizmoShaderProgram, "mvpMatrix");
     GLint gizmo_mMatrixUniform = glGetUniformLocation(gizmoShaderProgram, "mMatrix");
-
-    const unsigned int frameBufferShaderProgram = glCreateProgram();
-    glAttachShader(frameBufferShaderProgram, frameBufferVertexShader);
-    glAttachShader(frameBufferShaderProgram, frameBufferFragmentShader);
-    glLinkProgram(frameBufferShaderProgram);
-    glGetProgramiv(frameBufferShaderProgram, GL_LINK_STATUS, &success);
-    if (!success) {
-        glGetProgramInfoLog(frameBufferShaderProgram, 512, NULL, infoLog);
-        printf("Error! Making Shader Program: %s\n", infoLog);
-    }
-
-    glDeleteShader(frameBufferVertexShader);
-    glDeleteShader(frameBufferFragmentShader);
-
-    GLuint sceneTextureUniform = glGetUniformLocation(frameBufferShaderProgram, "sceneTexture");
     //endregion shaderProgram
 
     //region frameBuffers
@@ -391,6 +378,38 @@ int main()
     //debug log
     if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
     std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
+
+    //generate buffer2
+    unsigned int framebuffer2;
+    glGenFramebuffers(1, &framebuffer2);
+    //bind buffer
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer2);
+
+    // generate texture
+    unsigned int textureColorbuffer2;
+    glGenTextures(1, &textureColorbuffer2);
+    glBindTexture(GL_TEXTURE_2D, textureColorbuffer2);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, winWidth, winHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    //attach it to currently bound framebuffer object
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer2, 0);
+
+    //generate render buffer attachment
+    unsigned int rbo2;
+    glGenRenderbuffers(1, &rbo2);
+    glBindRenderbuffer(GL_RENDERBUFFER, rbo2);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, winWidth, winHeight);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+    //attach rbo to depth and stencil attachment of the frame render buffer
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo2);
+
+    //debug log
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
     //rebind screen buffer
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -404,6 +423,8 @@ int main()
     core::Scene mainScene = core::Scene();
     mainScene.SetName("mainScene");
     ActiveScene = &mainScene;
+
+    ActiveScene->AddFrameBufferShaderProgram();
 
     core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
     suzanne.SetName("nonnormalmonkey");
@@ -430,6 +451,17 @@ int main()
     beer.transform.SetRotation(glm::vec3(0.0f, 0.0f, 20.0f));
     core::Model* beerOb = ActiveScene->Instantiate(beer);
 
+    core::Model loki = core::AssimpLoader::loadModel("models/Loki_Asgard.fbx");
+    loki.SetName("loki");
+    loki.transform.SetPosition(glm::vec3(3.0f, 0.0f, 1.0f));
+    loki.transform.Scale(glm::vec3(0.01f, 0.01f, 0.01f));
+    loki.transform.SetRotation(glm::vec3(0.0f, -90.0f, 0.0f));
+    loki.material.SetTextureMap("../textures/Loki_Asgard_Diff.png");
+    loki.material.SetNormalMap("../textures/Loki_Asgard_Norm.png");
+    loki.material.SetSpecularMap("../textures/Loki_Asgard_Spec.png");
+    loki.material.SetSpecularStrength(1);
+    core::Model* lokiOb = ActiveScene->Instantiate(loki);
+
     core::Mesh screenQuad = core::Mesh::generateQuad();
 
     core::Light light1(core::Transform(), glm::vec4(1.0f, 0.97f, 0.83f, 1.0f));
@@ -452,6 +484,9 @@ int main()
     double currentTime = glfwGetTime();
     double finishFrameTime = 0.0;
     float deltaTime = 0.0f;
+    float frameTime = 0;
+    int frameCount = 0;
+    int frameRate = 0;
     //endregion GameLoopTime
 
     //region BehaviourVariables
@@ -483,11 +518,11 @@ int main()
     //region ImGuiVariables
     std::string label = "Triangles";
 
+
     //endregion ImGuiVariables
 
     while (!glfwWindowShouldClose(window))
     {
-
         // first pass
         glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
         glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
@@ -500,6 +535,7 @@ int main()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
         ImGui::Begin("Engine settings");
+        ImGui::Text(std::to_string(frameRate).c_str());
         ImGui::BeginTabBar("SettingTabBar");
         if (ImGui::BeginTabItem("Rendering"))
         {
@@ -521,6 +557,48 @@ int main()
                     label = "Triangles";
                 }
             }
+
+            if (ImGui::CollapsingHeader("FrameBufferShaders"))
+            {
+                for (int i = 0; i < ActiveScene->GetFrameBufferShaderPrograms()->size(); i++)
+                {
+                    ImGui::PushID(i);
+                    std::string label = "Shader Program " + std::to_string(i);
+                    if (ImGui::Button("x"))
+                    {
+                        ActiveScene->RemoveFrameBufferShaderProgram(i);
+                    } ImGui::SameLine();
+                    if (ImGui::TreeNode(label.c_str()))
+                    {
+                        if (ImGui::Button("...##1"))
+                        {
+                            std::string path = readFilePath(window);
+                            if (!path.empty())
+                            {
+                                ActiveScene->SetFrameBufferVertexShader(i, path);
+                            }
+                        } ImGui::SameLine();
+                        ImGui::Text(ActiveScene->GetFrameBufferVertexShaderPath(i).c_str());
+                        if (ImGui::Button("...##2"))
+                        {
+                            std::string path = readFilePath(window);
+                            if (!path.empty())
+                            {
+                                ActiveScene->SetFrameBufferFragmentShader(i, path);
+                            }
+                        } ImGui::SameLine();
+                        ImGui::Text(ActiveScene->GetFrameBufferFragmentShaderPath(i).c_str());
+                        ImGui::TreePop();
+                    }
+                    ImGui::PopID();
+                }
+                if (ImGui::Button("+"))
+                {
+                    ActiveScene->AddFrameBufferShaderProgram();
+                }
+
+            }
+
             ImGui::PopID();
         }
         if (ImGui::BeginTabItem("Active camera"))
@@ -646,15 +724,17 @@ int main()
                 std::string lightUniformString = "lights[" + std::to_string(i) + "].";
                 GLint lightColorUniform = glGetUniformLocation(shaderProgram, (lightUniformString + "color").c_str());
                 GLint lightPositionUniform = glGetUniformLocation(shaderProgram, (lightUniformString + "position").c_str());
+                GLint lightStrengthUniform = glGetUniformLocation(shaderProgram, (lightUniformString + "strength").c_str());
 
                 glUniform4fv(lightColorUniform, 1, &light.GetColor()[0]);
                 glUniform3fv(lightPositionUniform, 1, &light.transform.GetPosition()[0]);
+                glUniform1f(lightStrengthUniform, light.GetStrength());
                 i++;
                 glBindVertexArray(0);
             }
 
             glUseProgram(shaderProgram);
-            model.render(GL_TRIANGLES);
+            model.render(drawMode);
             glBindVertexArray(0);
         }
 
@@ -673,31 +753,68 @@ int main()
         }
 
         // second pass
-        glBindFramebuffer(GL_FRAMEBUFFER, 0); // back to default
-        glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
 
-        glUseProgram(frameBufferShaderProgram);
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(sceneTextureUniform, 0);
-        glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
-        glDisable(GL_DEPTH_TEST);
-        screenQuad.render(GL_TRIANGLES);
+        for (GLuint fbShaderProgram : *ActiveScene->GetFrameBufferShaderPrograms())
+        {
+            if (fbShaderProgram == ActiveScene->GetFrameBufferShaderPrograms()->back())
+            {
+                glBindFramebuffer(GL_FRAMEBUFFER, 0); // back to default
+            }
+            else
+            {
+                GLint boundFramebuffer = 0;
+                glGetIntegerv(GL_FRAMEBUFFER_BINDING, &boundFramebuffer);
+                if (boundFramebuffer == framebuffer)
+                {
+                    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer2);
+                }
+                else
+                {
+                    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+                }
+            }
+            glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
+            glClear(GL_COLOR_BUFFER_BIT);
+
+
+            GLuint sceneTextureUniform = glGetUniformLocation(fbShaderProgram, "sceneTexture");
+            glUseProgram(fbShaderProgram);
+            glActiveTexture(GL_TEXTURE0);
+            glUniform1i(sceneTextureUniform, 0);
+            glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
+            glDisable(GL_DEPTH_TEST);
+            screenQuad.render(GL_TRIANGLES);
+        }
+
 
         ImGui::Render();
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         glfwSwapBuffers(window);
         glfwPollEvents();
+
         finishFrameTime = glfwGetTime();
         deltaTime = static_cast<float>(finishFrameTime - currentTime);
         currentTime = finishFrameTime;
+        frameCount++;
+        frameTime += deltaTime;
+        if (frameTime >= 1.0f)
+        {
+            frameRate = frameCount;
+            frameCount = 0;
+            frameTime = 0.0f;
+        }
+
     }
 
     glDeleteProgram(gizmoShaderProgram);
     for (core::Model& model : *ActiveScene->GetModels())
     {
         model.material.DeleteShaderProgram();
+    }
+    for (GLuint fbShaderProgram : *ActiveScene->GetFrameBufferShaderPrograms())
+    {
+        glDeleteProgram(fbShaderProgram);
     }
 
 

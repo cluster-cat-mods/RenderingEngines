@@ -26,40 +26,32 @@ struct Light
 {
     vec4 color;
     vec3 position;
+    float strength;
 };
 uniform Light lights[20];
-
-vec4 diffuseColor;
-vec3 normal;
-vec4 Ambient;
-vec4 Diffuse;
-vec4 Attenuation;
-vec4 Specular;
-float specularIntensity;
 
 void main()
 {
     FragColor = vec4(0.0);
-    diffuseColor = texture(material.textureMap, uv) + vec4(material.color.a * vec3(material.color.rgb), 0.0f);
-    normal = texture(material.normalMap, uv).rgb;
+    vec4 diffuseColor = texture(material.textureMap, uv) * material.color;
+    vec3 normal = texture(material.normalMap, uv).rgb;
     normal = normal * 2.0 - 1.0;
-    specularIntensity = texture(material.specularMap, uv).r;
+    float specularIntensity = texture(material.specularMap, uv).r;
 
     diffuseColor.a = 1;
-    Ambient = ambientIntensity * ambientColor * diffuseColor;
+    vec4 Ambient = ambientIntensity * ambientColor * diffuseColor;
     Ambient.a = 1;
     FragColor += Ambient;
     for (int i = 0; i < lightCount; i++)
     {
+        float dist = length(lights[i].position - fPos);
         vec3 direction = normalize(lights[i].position - fPos);
-        Diffuse = max(dot(tbn * direction, normal), 0) * lights[i].color * diffuseColor;
-        Attenuation = Diffuse / (1.0 + 0.7 + 1.8);
-        vec3 reflection = reflect(-direction, normal);
+        float attenuation = 1 / (1.0 + 0.7 * dist + 1.8 * dist * dist);
+        vec4 Diffuse = max(dot(tbn * direction, normal), 0) * lights[i].color * diffuseColor;
+        vec3 reflection = reflect(tbn * -direction, normal);
         vec3 camDirection = normalize(cameraPosition - fPos);
-
-        float specular = material.shininess == 0 ? 0 : pow(max(dot(camDirection, reflection), 0), material.shininess);
-        specular *= specularIntensity;
-        Specular = specular * lights[i].color * diffuseColor;
-        FragColor += Ambient + Attenuation + Specular;
+        float specular = pow(max(dot(tbn * camDirection, reflection), 0), max(material.shininess, 0.0000001f));
+        vec4 Specular = specularIntensity * specular * lights[i].color * diffuseColor;
+        FragColor += (Diffuse + Specular) * lights[i].strength * attenuation;
     }
 }

@@ -21,6 +21,9 @@ namespace core
         glm::vec4 ambientColor = glm::vec4(0.16f, 0.21f, 0.32f, 1.0f);
         float ambientIntensity = 0.1f;
 
+        std::vector<GLuint> frameBufferShaderPrograms = {};
+        std::vector<std::pair<std::string, std::string>> frameBufferShaderPaths = {};
+
         glm::vec3 worldUp = glm::vec3(0.0f, 1.0f, 0.0f);
 
     public:
@@ -45,6 +48,18 @@ namespace core
         float GetAmbientIntensity();
         void SetAmbientColor(glm::vec4);
         void SetAmbientIntensity(float);
+
+        std::string readFileToString(const std::string &filePath);
+        GLuint generateShader(const std::string &shaderPath, GLuint shaderType);
+
+        GLuint CreateFrameBufferShaderProgram(int index);
+        GLuint AddFrameBufferShaderProgram(std::string vertexShaderPath = "defaultAssets/shaders/framebuffer_default.vs", std::string fragmentShaderPath = "defaultAssets/shaders/framebuffer_default.fs");
+        void RemoveFrameBufferShaderProgram(int index);
+        void SetFrameBufferVertexShader(int index, std::string vertexShaderPath);
+        void SetFrameBufferFragmentShader(int index, std::string fragmentShaderPath);
+        std::vector<GLuint>* GetFrameBufferShaderPrograms();
+        std::string GetFrameBufferVertexShaderPath(int index);
+        std::string GetFrameBufferFragmentShaderPath(int index);
 
         glm::vec3 GetWorldUp();
         void SetWorldUp(glm::vec3);

@@ -7,14 +7,16 @@ namespace core
     {
     private:
         glm::vec4 color;
-        //col, spec int,
+        float strength = 2.0f;
         //copy assignments?
 
     public:
-        Light(Transform transform, glm::vec4 color);
+        Light(Transform transform, glm::vec4 color, float strength = 1);
         ~Light() = default;
 
         glm::vec4 GetColor();
         void SetColor(glm::vec4 color);
+        float GetStrength();
+        void SetStrength(float strength);
     };
 }
