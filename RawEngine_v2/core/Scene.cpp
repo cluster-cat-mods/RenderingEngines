@@ -140,8 +140,10 @@ namespace core
 
     void Scene::RemoveFrameBufferShaderProgram(int index)
     {
+        printf("fbsp length pre remove: %llu\n", frameBufferShaderPrograms.size());
         frameBufferShaderPrograms.erase(frameBufferShaderPrograms.begin() + index);
         frameBufferShaderPaths.erase(frameBufferShaderPaths.begin() + index);
+        printf("fbsp length post remove: %llu\n", frameBufferShaderPrograms.size());
     }
     void Scene::SetFrameBufferVertexShader(int index, std::string vertexShaderPath)
     {
@@ -150,8 +152,10 @@ namespace core
     }
     void Scene::SetFrameBufferFragmentShader(int index, std::string fragmentShaderPath)
     {
+        printf("fbsp length pre set: %llu\n", frameBufferShaderPrograms.size());
         frameBufferShaderPaths[index].second = fragmentShaderPath;
         CreateFrameBufferShaderProgram(index);
+        printf("fbsp length post set: %llu\n", frameBufferShaderPrograms.size());
     }
     std::vector<GLuint>* Scene::GetFrameBufferShaderPrograms()
     {

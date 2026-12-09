@@ -79,11 +79,82 @@ std::string readFilePath(GLFWwindow* window)
     return pathOut;
 }
 
+unsigned int framebuffer;
+unsigned int textureColorbuffer;
+unsigned int rbo;
+unsigned int framebuffer2;
+unsigned int textureColorbuffer2;
+unsigned int rbo2;
+
+void CreateFramebuffers()
+{
+    glGenFramebuffers(1, &framebuffer);
+    //bind buffer
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+
+    // generate texture
+    glGenTextures(1, &textureColorbuffer);
+    glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, winWidth, winHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    //attach it to currently bound framebuffer object
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);
+
+    //generate render buffer attachment
+    glGenRenderbuffers(1, &rbo);
+    glBindRenderbuffer(GL_RENDERBUFFER, rbo);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, winWidth, winHeight);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+    //attach rbo to depth and stencil attachment of the frame render buffer
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
+
+    //debug log
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+    std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
+
+    //generate buffer2
+    glGenFramebuffers(1, &framebuffer2);
+    //bind buffer
+    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer2);
+
+    // generate texture
+    glGenTextures(1, &textureColorbuffer2);
+    glBindTexture(GL_TEXTURE_2D, textureColorbuffer2);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, winWidth, winHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    //attach it to currently bound framebuffer object
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer2, 0);
+
+    //generate render buffer attachment
+    glGenRenderbuffers(1, &rbo2);
+    glBindRenderbuffer(GL_RENDERBUFFER, rbo2);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, winWidth, winHeight);
+    glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+    //attach rbo to depth and stencil attachment of the frame render buffer
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo2);
+
+    //debug log
+    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
+    //rebind screen buffer
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+}
+
 void framebufferSizeCallback(GLFWwindow *window, int width, int height)
 {
     winWidth = width;
     winHeight = height;
     glViewport(0, 0, width, height);
+    CreateFramebuffers();
 }
 
 std::string readFileToString(const std::string &filePath)
@@ -348,76 +419,12 @@ int main()
 
     //region frameBuffers
     //generate buffer
-    unsigned int framebuffer;
-    glGenFramebuffers(1, &framebuffer);
-    //bind buffer
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-
-    // generate texture
-    unsigned int textureColorbuffer;
-    glGenTextures(1, &textureColorbuffer);
-    glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, winWidth, winHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    //attach it to currently bound framebuffer object
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer, 0);
-
-    //generate render buffer attachment
-    unsigned int rbo;
-    glGenRenderbuffers(1, &rbo);
-    glBindRenderbuffer(GL_RENDERBUFFER, rbo);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, winWidth, winHeight);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
-
-    //attach rbo to depth and stencil attachment of the frame render buffer
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo);
-
-    //debug log
-    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-    std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
-
-    //generate buffer2
-    unsigned int framebuffer2;
-    glGenFramebuffers(1, &framebuffer2);
-    //bind buffer
-    glBindFramebuffer(GL_FRAMEBUFFER, framebuffer2);
-
-    // generate texture
-    unsigned int textureColorbuffer2;
-    glGenTextures(1, &textureColorbuffer2);
-    glBindTexture(GL_TEXTURE_2D, textureColorbuffer2);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, winWidth, winHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glBindTexture(GL_TEXTURE_2D, 0);
-
-    //attach it to currently bound framebuffer object
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, textureColorbuffer2, 0);
-
-    //generate render buffer attachment
-    unsigned int rbo2;
-    glGenRenderbuffers(1, &rbo2);
-    glBindRenderbuffer(GL_RENDERBUFFER, rbo2);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, winWidth, winHeight);
-    glBindRenderbuffer(GL_RENDERBUFFER, 0);
-
-    //attach rbo to depth and stencil attachment of the frame render buffer
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rbo2);
-
-    //debug log
-    if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!" << std::endl;
-    //rebind screen buffer
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
-
+    CreateFramebuffers();
     //endregion frameBuffers
 
 
     //region Instantiating
-    glm::vec4 clearColor = glm::vec4(0.2f, 0.2f, 0.2f, 1.0f);
+    glm::vec4 clearColor = glm::vec4(1.0f, 0.2f, 0.2f, 1.0f);
     glClearColor(clearColor.r,clearColor.g, clearColor.b, clearColor.a);
 
     core::Scene mainScene = core::Scene();
@@ -564,10 +571,12 @@ int main()
                 {
                     ImGui::PushID(i);
                     std::string label = "Shader Program " + std::to_string(i);
+                    ImGui::BeginDisabled(ActiveScene->GetFrameBufferShaderPrograms()->size() <= 1);
                     if (ImGui::Button("x"))
                     {
                         ActiveScene->RemoveFrameBufferShaderProgram(i);
-                    } ImGui::SameLine();
+                    } ImGui::EndDisabled(); ImGui::SameLine();
+
                     if (ImGui::TreeNode(label.c_str()))
                     {
                         if (ImGui::Button("...##1"))
@@ -754,6 +763,7 @@ int main()
 
         // second pass
 
+        unsigned int* texColBuff = nullptr;
         for (GLuint fbShaderProgram : *ActiveScene->GetFrameBufferShaderPrograms())
         {
             if (fbShaderProgram == ActiveScene->GetFrameBufferShaderPrograms()->back())
@@ -773,6 +783,14 @@ int main()
                     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
                 }
             }
+            if (texColBuff == &textureColorbuffer)
+            {
+                texColBuff = &textureColorbuffer2;
+            }
+            else
+            {
+                texColBuff = &textureColorbuffer;
+            }
             glClearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
             glClear(GL_COLOR_BUFFER_BIT);
 
@@ -781,7 +799,7 @@ int main()
             glUseProgram(fbShaderProgram);
             glActiveTexture(GL_TEXTURE0);
             glUniform1i(sceneTextureUniform, 0);
-            glBindTexture(GL_TEXTURE_2D, textureColorbuffer);
+            glBindTexture(GL_TEXTURE_2D, *texColBuff);
             glDisable(GL_DEPTH_TEST);
             screenQuad.render(GL_TRIANGLES);
         }
