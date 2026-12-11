@@ -438,6 +438,12 @@ int main()
     mainScene.SetName("mainScene");
     ActiveScene = &mainScene;
 
+    core::Camera cam1(glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), 10.0f, 45.0f, 0.1f, 100.0f, "cam1");
+    core::Camera* mainCam = ActiveScene->Instantiate(cam1);
+    ActiveScene->SetActiveCamera(mainCam);
+
+    core::Mesh screenQuad = core::Mesh::generateQuad();
+
     ActiveScene->AddFrameBufferShaderProgram();
 
     core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
@@ -476,7 +482,7 @@ int main()
     loki.material.SetSpecularStrength(1);
     core::Model* lokiOb = ActiveScene->Instantiate(loki);
 
-    core::Mesh screenQuad = core::Mesh::generateQuad();
+
 
     core::Light light1(core::Transform(), glm::vec4(1.0f, 0.97f, 0.83f, 1.0f));
     core::Light* mainLight = ActiveScene->Instantiate(light1);
@@ -488,9 +494,7 @@ int main()
     otherLight->SetName("otherLight");
     otherLight->transform.SetPosition(glm::vec3(-3.5f, 1.5f, 0.0f));
 
-    core::Camera cam1(glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), 10.0f, 45.0f, 0.1f, 100.0f, "cam1");
-    core::Camera* mainCam = ActiveScene->Instantiate(cam1);
-    ActiveScene->SetActiveCamera(mainCam);
+
 
     //endregion Instantiating
 
@@ -534,7 +538,7 @@ int main()
 
 
     //endregion ImGuiVariables
-
+    core::Model lightGizmo = core::AssimpLoader::loadModel("models/sphere.obj");
     while (!glfwWindowShouldClose(window))
     {
         // first pass
@@ -582,6 +586,9 @@ int main()
                     if (ImGui::Button("x"))
                     {
                         ActiveScene->RemoveFrameBufferShaderProgram(i);
+                        ImGui::EndDisabled();
+                        ImGui::PopID();
+                        continue;
                     } ImGui::EndDisabled(); ImGui::SameLine();
 
                     if (ImGui::TreeNode(label.c_str()))
@@ -706,12 +713,15 @@ int main()
         input.ProccesHeldKeys();
 
         //region modelBehaviour
+
         suzanneOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 2, 0.0f) * static_cast<float>(deltaTime));
         suzanne2Ob->transform.Rotate(glm::vec3(0.0f, -rotationStrength * 1, 0.0) * static_cast<float>(deltaTime));
         sphereOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 0.5f, 0.0f) * static_cast<float>(deltaTime));
 
         beerOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 0.2f, 0.0f) * static_cast<float>(deltaTime));
+
         //endregion modelBehaviour
+
         for (core::Model& model : *ActiveScene->GetModels())
         {
             if (!model.IsEnabled()) continue;
@@ -730,13 +740,13 @@ int main()
             glUniformMatrix4fv(mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(ActiveScene->GetActiveCamera()->PM(winWidth, winHeight) * ActiveScene->GetActiveCamera()->VM() * model.transform.GetModelMatrix()));
             glUniformMatrix4fv(mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.GetModelMatrix()));
             glUniform3fv(cameraPositionUniform, 1, &ActiveScene->GetActiveCamera()->transform.GetPosition()[0]);
-            glBindVertexArray(0);
 
             int i = 0;
+
             for (core::Light& light : *ActiveScene->GetLights())
             {
                 if (!light.IsEnabled()) continue;
-                glUseProgram(shaderProgram);
+
                 std::string lightUniformString = "lights[" + std::to_string(i) + "].";
                 GLint lightColorUniform = glGetUniformLocation(shaderProgram, (lightUniformString + "color").c_str());
                 GLint lightPositionUniform = glGetUniformLocation(shaderProgram, (lightUniformString + "position").c_str());
@@ -746,10 +756,8 @@ int main()
                 glUniform3fv(lightPositionUniform, 1, &light.transform.GetPosition()[0]);
                 glUniform1f(lightStrengthUniform, light.GetStrength());
                 i++;
-                glBindVertexArray(0);
             }
 
-            glUseProgram(shaderProgram);
             model.render(drawMode);
             glBindVertexArray(0);
         }
@@ -757,14 +765,14 @@ int main()
 
         for (core::Light& light : *ActiveScene->GetLights())
         {
-            if (! light.IsEnabled()) continue;
-            core::Model lightGizmo = core::AssimpLoader::loadModel("models/sphere.obj");
-            lightGizmo.transform.SetPosition(light.transform.GetPosition());
-            lightGizmo.transform.Scale(glm::vec3(0.2f));
+            if (!light.IsEnabled()) continue;
+            core::Model model = lightGizmo;
+            model.transform.SetPosition(light.transform.GetPosition());
+            model.transform.SetScale(glm::vec3(0.2f));
             glUseProgram(gizmoShaderProgram);
-            glUniformMatrix4fv(gizmo_mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(ActiveScene->GetActiveCamera()->PM(winWidth, winHeight) * ActiveScene->GetActiveCamera()->VM() * lightGizmo.transform.GetModelMatrix()));
-            glUniformMatrix4fv(gizmo_mMatrixUniform, 1, GL_FALSE, glm::value_ptr(lightGizmo.transform.GetModelMatrix()));
-            lightGizmo.render(GL_LINES);
+            glUniformMatrix4fv(gizmo_mvpMatrixUniform, 1, GL_FALSE, glm::value_ptr(ActiveScene->GetActiveCamera()->PM(winWidth, winHeight) * ActiveScene->GetActiveCamera()->VM() * model.transform.GetModelMatrix()));
+            glUniformMatrix4fv(gizmo_mMatrixUniform, 1, GL_FALSE, glm::value_ptr(model.transform.GetModelMatrix()));
+            model.render(GL_LINES);
             glBindVertexArray(0);
         }
 

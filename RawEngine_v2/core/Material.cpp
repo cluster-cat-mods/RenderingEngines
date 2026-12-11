@@ -157,6 +157,7 @@ namespace core
         glUniform4f(materialColorUniform, color.r, color.g, color.b, color.a);
         GLint materialShininessUniform = glGetUniformLocation(shaderProgram, (materialUniform + "shininess").c_str());
         glUniform1f(materialShininessUniform, specularStrength);
+        glBindVertexArray(0);
 
         return shaderProgram;
     }
