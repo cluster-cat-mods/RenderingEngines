@@ -88,6 +88,7 @@ unsigned int rbo2;
 
 void CreateFramebuffers()
 {
+    //generate buffer
     glGenFramebuffers(1, &framebuffer);
     //bind buffer
     glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
@@ -418,7 +419,6 @@ int main()
     //endregion shaderProgram
 
     //region frameBuffers
-    //generate buffer
     CreateFramebuffers();
     //endregion frameBuffers
 
@@ -514,8 +514,8 @@ int main()
     input.AddKeyMap(GLFW_KEY_D, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
     input.AddKeyMap(GLFW_KEY_Q, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(0.0f, -cameraMoveSpeed  * *deltaPtr, 0.0f));});
     input.AddKeyMap(GLFW_KEY_E, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(0.0f, cameraMoveSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_LEFT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.Rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(cameraRotateSpeed  * *deltaPtr));});
-    input.AddKeyMap(GLFW_KEY_RIGHT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.Rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(-cameraRotateSpeed  * *deltaPtr));});
+    input.AddKeyMap(GLFW_KEY_LEFT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.Rotate(glm::vec3(0.0f, cameraRotateSpeed  * *deltaPtr, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_RIGHT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.Rotate(glm::vec3(0.0f, -cameraRotateSpeed  * *deltaPtr, 0.0f));});
     input.AddKeyMap(GLFW_KEY_Z, GLFW_PRESS, true, [cameraZoomSpeed](){ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * *deltaPtr);});
     input.AddKeyMap(GLFW_KEY_X, GLFW_PRESS, true, [cameraZoomSpeed](){ActiveScene->GetActiveCamera()->ChangeFOV(cameraZoomSpeed * *deltaPtr);});
 
@@ -699,11 +699,11 @@ int main()
         input.ProccesHeldKeys();
 
         //region modelBehaviour
-        suzanneOb->transform.Rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength * 2) * static_cast<float>(deltaTime));
-        suzanne2Ob->transform.Rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(-rotationStrength * 1) * static_cast<float>(deltaTime));
-        sphereOb->transform.Rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength * 0.5f) * static_cast<float>(deltaTime));
+        suzanneOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 2, 0.0f) * static_cast<float>(deltaTime));
+        suzanne2Ob->transform.Rotate(glm::vec3(0.0f, -rotationStrength * 1, 0.0) * static_cast<float>(deltaTime));
+        sphereOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 0.5f, 0.0f) * static_cast<float>(deltaTime));
 
-        beerOb->transform.Rotate(glm::vec3(0.0f, 1.0f, 0.0f), glm::radians(rotationStrength * 0.2f) * static_cast<float>(deltaTime));
+        beerOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 0.2f, 0.0f) * static_cast<float>(deltaTime));
         //endregion modelBehaviour
         for (core::Model& model : *ActiveScene->GetModels())
         {

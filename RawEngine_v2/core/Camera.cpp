@@ -22,17 +22,14 @@ namespace core
         this->far = far;
     }
 
-    glm::vec3 Camera::GetForward() const
+
+    const glm::vec3 Camera::GetTarget()
     {
-        return glm::normalize(transform.GetModelMatrix() * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f));
-    }
-    glm::vec3 Camera::GetTarget() const
-    {
-        return static_cast<Transform>(transform).GetPosition() + GetForward() * targetDistance;
+        return transform.GetPosition() + transform.GetForward() * targetDistance;
     }
 
-    glm::mat4 Camera::VM() const { return glm::lookAt(static_cast<Transform>(transform).GetPosition(), GetTarget(), worldUp);}
-    glm::mat4 Camera::PM(int winWidth, int winHeight) const { return glm::perspective(glm::radians(fov), static_cast<float>(winWidth) / static_cast<float>(winHeight), near, far);}
+    const glm::mat4 Camera::VM() { return glm::lookAt(transform.GetPosition(), GetTarget(), worldUp);}
+    const glm::mat4 Camera::PM(int winWidth, int winHeight) const { return glm::perspective(glm::radians(fov), static_cast<float>(winWidth) / static_cast<float>(winHeight), near, far);}
 
     void Camera::ChangeFOV(float fovOffset)
     {

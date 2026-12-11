@@ -24,11 +24,10 @@ namespace core
         Camera(Transform transform, float targetDistance, float fov, float near, float far, std::string);
         Camera(glm::vec3 position, glm::vec3 rotation, float targetDistance, float fov, float near, float far, std::string);
 
-        glm::vec3 GetForward() const;
-        glm::vec3 GetTarget() const;
+        const glm::vec3 GetTarget();
 
-        glm::mat4 VM() const;
-        glm::mat4 PM(int winWidth, int winHeight) const;
+        const glm::mat4 VM();
+        const glm::mat4 PM(int winWidth, int winHeight) const;
 
         void ChangeFOV(float fov);
         float GetFOV() const;
