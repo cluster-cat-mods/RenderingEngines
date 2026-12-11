@@ -508,14 +508,14 @@ int main()
     deltaPtr = &deltaTime;
     input.AddKeyMap(GLFW_KEY_0, GLFW_PRESS, false, [](){std::cout << *deltaPtr << std::endl;});
     input.AddKeyMap(GLFW_KEY_ESCAPE, GLFW_PRESS, false, [window](){glfwSetWindowShouldClose(window, GLFW_TRUE);});
-    input.AddKeyMap(GLFW_KEY_W, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(0.0f, 0.0f, -cameraMoveSpeed * *deltaPtr));});
-    input.AddKeyMap(GLFW_KEY_S, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(0.0f, 0.0f, cameraMoveSpeed  * *deltaPtr));});
-    input.AddKeyMap(GLFW_KEY_A, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(-cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_D, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_Q, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(0.0f, -cameraMoveSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_E, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.Translate(glm::vec3(0.0f, cameraMoveSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_LEFT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.Rotate(glm::vec3(0.0f, cameraRotateSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_RIGHT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.Rotate(glm::vec3(0.0f, -cameraRotateSpeed  * *deltaPtr, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_W, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, cameraMoveSpeed * *deltaPtr));});
+    input.AddKeyMap(GLFW_KEY_S, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, -cameraMoveSpeed  * *deltaPtr));});
+    input.AddKeyMap(GLFW_KEY_A, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(-cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_D, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_Q, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, -cameraMoveSpeed  * *deltaPtr, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_E, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, cameraMoveSpeed  * *deltaPtr, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_LEFT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, cameraRotateSpeed  * *deltaPtr, 0.0f));});
+    input.AddKeyMap(GLFW_KEY_RIGHT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, -cameraRotateSpeed  * *deltaPtr, 0.0f));});
     input.AddKeyMap(GLFW_KEY_Z, GLFW_PRESS, true, [cameraZoomSpeed](){ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * *deltaPtr);});
     input.AddKeyMap(GLFW_KEY_X, GLFW_PRESS, true, [cameraZoomSpeed](){ActiveScene->GetActiveCamera()->ChangeFOV(cameraZoomSpeed * *deltaPtr);});
 
