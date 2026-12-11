@@ -355,23 +355,31 @@ void generateImGuiObject(core::Light *light)
 //endregion ImGuiMethods
 
 //region Input
-float cameraMoveSpeed = 1.0f;
-float cameraRotateSpeed = 10.0;
-float cameraZoomSpeed = 1.0f;
+float cameraMoveSpeed = 1.5f;
+float cameraRotateSpeed = 8.0;
+float cameraZoomSpeed = 10.0f;
 
 void HandleInput()
 {
     if (core::Input::GetKeyDown(GLFW_KEY_ESCAPE)) glfwSetWindowShouldClose(window, GLFW_TRUE);
+
     if (core::Input::GetKey(GLFW_KEY_W)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, cameraMoveSpeed * deltaTime));
     if (core::Input::GetKey(GLFW_KEY_S)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, -cameraMoveSpeed  * deltaTime));
     if (core::Input::GetKey(GLFW_KEY_A)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(-cameraMoveSpeed  * deltaTime, 0.0f, 0.0f));
     if (core::Input::GetKey(GLFW_KEY_D)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(cameraMoveSpeed  * deltaTime, 0.0f, 0.0f));
     if (core::Input::GetKey(GLFW_KEY_Q)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, -cameraMoveSpeed  * deltaTime, 0.0f));
     if (core::Input::GetKey(GLFW_KEY_E)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, cameraMoveSpeed  * deltaTime, 0.0f));
-    if (core::Input::GetKey(GLFW_KEY_LEFT)) ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, cameraRotateSpeed  * deltaTime, 0.0f));
-    if (core::Input::GetKey(GLFW_KEY_RIGHT)) ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, -cameraRotateSpeed  * deltaTime, 0.0f));
-    if (core::Input::GetKey(GLFW_KEY_Z)) ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * deltaTime);
-    if (core::Input::GetKey(GLFW_KEY_X)) ActiveScene->GetActiveCamera()->ChangeFOV(cameraZoomSpeed * deltaTime);
+
+    if (core::Input::GetMouseButton(GLFW_MOUSE_BUTTON_2))
+    {
+        glm::vec3 rotation = glm::vec3(0.0f);
+        rotation.x = core::Input::GetMousePositionDelta().y;
+        rotation.y = core::Input::GetMousePositionDelta().x;
+        rotation *= cameraRotateSpeed * deltaTime;
+        ActiveScene->GetActiveCamera()->transform.RotateLocal(rotation);
+    }
+    
+    if (core::Input::GetMouseScrollY()) ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * core::Input::GetMouseScrollDelta().y * deltaTime);
 }
 //endregion Input
 
@@ -403,20 +411,6 @@ int main()
         return -1;
     }
     //endregion GLADInit
-
-    //region ImGUIInit
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGuiIO &io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-
-    ImGui_ImplGlfw_InitForOpenGL(window, true);
-    ImGui_ImplOpenGL3_Init("#version 400");
-    //endregion ImGUIInit
-
-    //region NFDInit
-    NFD_Init();
-    //endregion NFDInit
 
     glEnable(GL_DEPTH_TEST);
     glFrontFace(GL_CCW);
@@ -534,6 +528,18 @@ int main()
     std::string label = "Triangles";
 
     core::Input::Init(window);
+
+    //region ImGUIInit
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO &io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplOpenGL3_Init("#version 400");
+    //endregion ImGUIInit
+
+    NFD_Init();
 
 
     //endregion ImGuiVariables
