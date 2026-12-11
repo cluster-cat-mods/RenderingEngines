@@ -2,69 +2,35 @@
 
 namespace core
 {
-    core::Input::KeyMap::KeyMap(int key, int action, bool held, std::function<void()> func) //copying bad
-    {
-        this->key = key;
-        this->action = action;
-        this->holdKey = held;
-        this->func = func;
-        this->isHeld = false;
-    }
+    void Input::KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods) {
+        // Ignore unrecognized keys (GLFW_KEY_UNKNOWN is -1, which would cause an out-of-bounds crash)
+        if (key < 0 || key > GLFW_KEY_LAST) return;
 
-    void Input::KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
-    {
-        auto* input = static_cast<Input*>
-        (
-            glfwGetWindowUserPointer(window)
-        );
-
-        if (!input)
-        {
-            std::cout << "No input found" << std::endl;
-            return;
+        if (action == GLFW_PRESS) {
+            keysHeld[key] = true;
+            keysDown[key] = true;
         }
-
-        for (auto& keyMap : input->keyMaps)
-        {
-            if (key == keyMap.key && action == keyMap.action)
-            {
-                if (keyMap.holdKey && action == GLFW_PRESS) keyMap.isHeld = true;
-                keyMap.func();
-            }
-            else if (keyMap.isHeld && action == GLFW_RELEASE) keyMap.isHeld = false;
-
+        else if (action == GLFW_RELEASE) {
+            keysHeld[key] = false;
+            keysUp[key] = true;
         }
     }
 
-    int core::Input::AddKeyMap(KeyMap keyMap)
+    void Input::Init(GLFWwindow* window)
     {
-        this->keyMaps.push_back(keyMap);
-        return this->keyMaps.size();
+        glfwWindow = window;
+        glfwSetKeyCallback(window, KeyCallback);
     }
-
-    int core::Input::AddKeyMap(int key, int action, bool held, std::function<void()> func)
+    void Input::Update()
     {
-        keyMaps.push_back(KeyMap(key, action, held, func));
-        return this->keyMaps.size();
-    }
+        for (int i = 0; i < GLFW_KEY_LAST + 1; i++)
+        {
+            keysDown[i] = false;
+            keysUp[i] = false;
+        }
 
-    void core::Input::RemoveKeyMap(int index)
-    {
-        this->keyMaps.erase(this->keyMaps.begin() + index);
+        glfwPollEvents();
     }
-
-    void core::Input::StartInputCallback(GLFWwindow* window)
-    {
-        glfwSetWindowUserPointer(window, this);
-        glfwSetKeyCallback(window, Input::KeyCallback);
-        std::cout << "Input Callback started" << std::endl;
-    }
-
-    void core::Input::ProccesHeldKeys()
-    {
-        for (auto& keyMap : this->keyMaps) if (keyMap.isHeld) keyMap.func();
-    }
-
 
 }
 

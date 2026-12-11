@@ -192,6 +192,17 @@ GLuint generateShader(const std::string &shaderPath, GLuint shaderType)
 }
 
 //region ProgVars
+GLFWwindow * window = nullptr;
+
+//region GameLoopTime
+double currentTime = glfwGetTime();
+double finishFrameTime = 0.0;
+float deltaTime = 0.0f;
+float frameTime = 0;
+int frameCount = 0;
+int frameRate = 0;
+//endregion GameLoopTime
+
 std::vector<core::Scene> scenes;
 core::Scene* ActiveScene{};
 //endregion ProgVars
@@ -343,7 +354,26 @@ void generateImGuiObject(core::Light *light)
 
 //endregion ImGuiMethods
 
-float* deltaPtr{};
+//region Input
+float cameraMoveSpeed = 1.0f;
+float cameraRotateSpeed = 10.0;
+float cameraZoomSpeed = 1.0f;
+
+void HandleInput()
+{
+    if (core::Input::GetKeyDown(GLFW_KEY_ESCAPE)) glfwSetWindowShouldClose(window, GLFW_TRUE);
+    if (core::Input::GetKey(GLFW_KEY_W)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, cameraMoveSpeed * deltaTime));
+    if (core::Input::GetKey(GLFW_KEY_S)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, -cameraMoveSpeed  * deltaTime));
+    if (core::Input::GetKey(GLFW_KEY_A)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(-cameraMoveSpeed  * deltaTime, 0.0f, 0.0f));
+    if (core::Input::GetKey(GLFW_KEY_D)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(cameraMoveSpeed  * deltaTime, 0.0f, 0.0f));
+    if (core::Input::GetKey(GLFW_KEY_Q)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, -cameraMoveSpeed  * deltaTime, 0.0f));
+    if (core::Input::GetKey(GLFW_KEY_E)) ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, cameraMoveSpeed  * deltaTime, 0.0f));
+    if (core::Input::GetKey(GLFW_KEY_LEFT)) ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, cameraRotateSpeed  * deltaTime, 0.0f));
+    if (core::Input::GetKey(GLFW_KEY_RIGHT)) ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, -cameraRotateSpeed  * deltaTime, 0.0f));
+    if (core::Input::GetKey(GLFW_KEY_Z)) ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * deltaTime);
+    if (core::Input::GetKey(GLFW_KEY_X)) ActiveScene->GetActiveCamera()->ChangeFOV(cameraZoomSpeed * deltaTime);
+}
+//endregion Input
 
 int main()
 {
@@ -357,7 +387,7 @@ int main()
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #endif
 
-    GLFWwindow *window = glfwCreateWindow(winWidth, winHeight, "LearnOpenGL", NULL, NULL);
+    window = glfwCreateWindow(winWidth, winHeight, "LearnOpenGL", NULL, NULL);
     if (window == NULL) {
         printf("Failed to create GLFW window\n");
         glfwTerminate();
@@ -494,47 +524,16 @@ int main()
     otherLight->SetName("otherLight");
     otherLight->transform.SetPosition(glm::vec3(-3.5f, 1.5f, 0.0f));
 
-
-
     //endregion Instantiating
-
-    //region GameLoopTime
-    double currentTime = glfwGetTime();
-    double finishFrameTime = 0.0;
-    float deltaTime = 0.0f;
-    float frameTime = 0;
-    int frameCount = 0;
-    int frameRate = 0;
-    //endregion GameLoopTime
 
     //region BehaviourVariables
     float rotationStrength = 100.0f;
     //endregion BehaviourVariables
 
-    //region input
-    core::Input input;
-    float cameraMoveSpeed = 1.0f;
-    float cameraRotateSpeed = 10.0;
-    float cameraZoomSpeed = 1.0f;
-    deltaPtr = &deltaTime;
-    input.AddKeyMap(GLFW_KEY_0, GLFW_PRESS, false, [](){std::cout << *deltaPtr << std::endl;});
-    input.AddKeyMap(GLFW_KEY_ESCAPE, GLFW_PRESS, false, [window](){glfwSetWindowShouldClose(window, GLFW_TRUE);});
-    input.AddKeyMap(GLFW_KEY_W, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, cameraMoveSpeed * *deltaPtr));});
-    input.AddKeyMap(GLFW_KEY_S, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, 0.0f, -cameraMoveSpeed  * *deltaPtr));});
-    input.AddKeyMap(GLFW_KEY_A, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(-cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_D, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(cameraMoveSpeed  * *deltaPtr, 0.0f, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_Q, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, -cameraMoveSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_E, GLFW_PRESS, true, [cameraMoveSpeed](){ActiveScene->GetActiveCamera()->transform.TranslateLocal(glm::vec3(0.0f, cameraMoveSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_LEFT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, cameraRotateSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_RIGHT, GLFW_PRESS, true, [cameraRotateSpeed](){ActiveScene->GetActiveCamera()->transform.RotateLocal(glm::vec3(0.0f, -cameraRotateSpeed  * *deltaPtr, 0.0f));});
-    input.AddKeyMap(GLFW_KEY_Z, GLFW_PRESS, true, [cameraZoomSpeed](){ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * *deltaPtr);});
-    input.AddKeyMap(GLFW_KEY_X, GLFW_PRESS, true, [cameraZoomSpeed](){ActiveScene->GetActiveCamera()->ChangeFOV(cameraZoomSpeed * *deltaPtr);});
-
-    input.StartInputCallback(window);
-    //endregion input
-
     //region ImGuiVariables
     std::string label = "Triangles";
+
+    core::Input::Init(window);
 
 
     //endregion ImGuiVariables
@@ -626,7 +625,6 @@ int main()
         }
         if (ImGui::BeginTabItem("Active camera"))
         {
-            ImGui::Text("vars not being fucking updated grr");
             float& newCamMoveSpeed = cameraMoveSpeed;
             if (ImGui::InputFloat("Move speed", &newCamMoveSpeed))
             {
@@ -709,11 +707,8 @@ int main()
 
         //endregion ImGui
 
-        //process intput
-        input.ProccesHeldKeys();
-
+        HandleInput();
         //region modelBehaviour
-
         suzanneOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 2, 0.0f) * static_cast<float>(deltaTime));
         suzanne2Ob->transform.Rotate(glm::vec3(0.0f, -rotationStrength * 1, 0.0) * static_cast<float>(deltaTime));
         sphereOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 0.5f, 0.0f) * static_cast<float>(deltaTime));
@@ -824,7 +819,7 @@ int main()
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
         glfwSwapBuffers(window);
-        glfwPollEvents();
+        core::Input::Update();
 
         finishFrameTime = glfwGetTime();
         deltaTime = static_cast<float>(finishFrameTime - currentTime);
