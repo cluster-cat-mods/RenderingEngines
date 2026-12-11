@@ -8,6 +8,7 @@
 #include <iostream>
 #include <nfd.h>
 #include <nfd_glfw3.h>
+#include <lua.hpp>
 
 #include "imgui_internal.h"
 #include "core/mesh.h"
@@ -422,6 +423,12 @@ int main()
     CreateFramebuffers();
     //endregion frameBuffers
 
+    //region lua
+    lua_State *lua  = luaL_newstate();
+    luaL_openlibs(lua);
+    luaL_loadfile(lua, "testfile.lua");
+    lua_call(lua, 0, 0);
+    //endregion lua
 
     //region Instantiating
     glm::vec4 clearColor = glm::vec4(1.0f, 0.2f, 0.2f, 1.0f);
@@ -843,6 +850,8 @@ int main()
     glfwTerminate();
 
     NFD_Quit();
+
+    lua_close(lua);
 
     return 0;
 }
