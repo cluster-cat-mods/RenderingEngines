@@ -31,6 +31,8 @@ set(IMGUI_SOURCES
         core/Light.h
         core/Material.cpp
         core/Material.h
+        core/Time.cpp
+        core/Time.h
 )
 
 add_executable(RawEngine main.cpp
