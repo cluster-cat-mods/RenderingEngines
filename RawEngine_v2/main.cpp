@@ -43,7 +43,7 @@ __declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;
 
 int winWidth = 1280;
 int winHeight = 720;
-
+int drawModes[] = {GL_TRIANGLES, GL_LINES, GL_POINTS};
 GLenum drawMode = GL_TRIANGLES;
 
 void error_callback(int error_code, const char* description) {
@@ -194,6 +194,7 @@ GLuint generateShader(const std::string &shaderPath, GLuint shaderType)
 
 //region ProgVars
 GLFWwindow * window = nullptr;
+bool vSyncEnabled = true;
 
 //region GameLoopTime
 float frameTime = 0;
@@ -374,7 +375,7 @@ void HandleInput()
         rotation.x = core::Input::GetMousePositionDelta().y;
         rotation.y = core::Input::GetMousePositionDelta().x;
         rotation *= cameraRotateSpeed * core::Time::GetDeltaTime();
-        ActiveScene->GetActiveCamera()->transform.RotateLocal(rotation);
+        ActiveScene->GetActiveCamera()->transform.RotateLocal(-rotation);
     }
 
     if (core::Input::GetMouseScrollY()) ActiveScene->GetActiveCamera()->ChangeFOV(-cameraZoomSpeed * core::Input::GetMouseScrollDelta().y * core::Time::GetDeltaTime());
@@ -560,23 +561,31 @@ int main()
         ImGui::BeginTabBar("SettingTabBar");
         if (ImGui::BeginTabItem("Rendering"))
         {
-            if (ImGui::Button(label.c_str()))
+
+            if (ImGui::Checkbox("VSync", &vSyncEnabled))
             {
-                if (drawMode == GL_TRIANGLES)
+                glfwSwapInterval(vSyncEnabled ? 1 : 0);
+            }
+
+            const char* items[] = {"Triangles", "Lines", "Points"};
+            static int itemSelectedId = 0;
+            const char* comboPreviewVal =items[itemSelectedId];
+            if (ImGui::BeginCombo("Draw Mode", comboPreviewVal))
+            {
+                for (int i = 0; i < std::size(items); i++)
                 {
-                    drawMode = GL_LINES;
-                    label = "Wireframe";
+                    const bool isSelected = (itemSelectedId == i);
+                    if (ImGui::Selectable(items[i], isSelected))
+                    {
+                        itemSelectedId = i;
+                    }
+                    if (isSelected)
+                    {
+                        ImGui::SetItemDefaultFocus();
+                    }
                 }
-                else if (drawMode == GL_LINES)
-                {
-                    drawMode = GL_POINTS;
-                    label = "Points";
-                }
-                else if (drawMode == GL_POINTS)
-                {
-                    drawMode = GL_TRIANGLES;
-                    label = "Triangles";
-                }
+                drawMode = drawModes[itemSelectedId];
+                ImGui::EndCombo();
             }
 
             if (ImGui::CollapsingHeader("FrameBufferShaders"))
@@ -712,6 +721,7 @@ int main()
         //endregion ImGui
 
         HandleInput();
+
         //region modelBehaviour
         suzanneOb->transform.Rotate(glm::vec3(0.0f, rotationStrength * 2, 0.0f) * core::Time::GetDeltaTime());
         suzanne2Ob->transform.Rotate(glm::vec3(0.0f, -rotationStrength * 1, 0.0) * core::Time::GetDeltaTime());
