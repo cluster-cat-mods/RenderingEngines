@@ -30,8 +30,8 @@ namespace core
 
         Scene() = default;
 
-        std::string GetName();
-        void SetName(std::string);
+        const std::string& GetName() const {return name; }
+        void SetName(const std::string& name) {this->name = name; }
 
         core::Model* Instantiate(core::Model);
         core::Camera* Instantiate(core::Camera);
@@ -44,10 +44,10 @@ namespace core
         void SetActiveCamera(core::Camera*);
         core::Camera* GetActiveCamera();
 
-        glm::vec4 GetAmbientColor();
-        float GetAmbientIntensity();
-        void SetAmbientColor(glm::vec4);
-        void SetAmbientIntensity(float);
+        const glm::vec4& GetAmbientColor() const {return ambientColor; }
+        float GetAmbientIntensity() const {return ambientIntensity; }//ref not worth it?
+        void SetAmbientColor(glm::vec4 ambientColor) {this->ambientColor = ambientColor; }
+        void SetAmbientIntensity(float ambientIntensity) {this->ambientIntensity = ambientIntensity; }
 
         std::string readFileToString(const std::string &filePath);
         GLuint generateShader(const std::string &shaderPath, GLuint shaderType);

@@ -38,15 +38,6 @@ namespace core
         return shader;
     }
 
-    std::string Scene::GetName()
-    {
-        return name;
-    }
-    void Scene::SetName(std::string name)
-    {
-        this->name = name;
-    }
-
     core::Model* Scene::Instantiate(core::Model model)
     {
         this->models.push_back(model);
@@ -85,23 +76,6 @@ namespace core
     std::list<core::Light>* Scene::GetLights()
     {
         return &lights;
-    }
-
-    glm::vec4 Scene::GetAmbientColor()
-    {
-        return ambientColor;
-    }
-    float Scene::GetAmbientIntensity()
-    {
-        return ambientIntensity;
-    }
-    void Scene::SetAmbientColor(glm::vec4 ambientColor)
-    {
-        this->ambientColor = ambientColor;
-    }
-    void Scene::SetAmbientIntensity(float ambientIntensity)
-    {
-        this->ambientIntensity = ambientIntensity;
     }
 
     GLuint Scene::CreateFrameBufferShaderProgram(int index)

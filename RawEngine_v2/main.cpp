@@ -202,7 +202,7 @@ int frameCount = 0;
 int frameRate = 0;
 //endregion GameLoopTime
 
-std::vector<core::Scene> scenes;
+std::vector<core::Scene*> scenes;
 core::Scene* ActiveScene{};
 //endregion ProgVars
 
@@ -459,15 +459,22 @@ int main()
 
     core::Scene mainScene = core::Scene();
     mainScene.SetName("mainScene");
+    core::Scene otherScene = core::Scene();
+    otherScene.SetName("otherScene");
+    scenes.push_back(&mainScene);
+    scenes.push_back(&otherScene);
     ActiveScene = &mainScene;
 
     core::Camera cam1(glm::vec3(0.0f, 0.0f, 5.0f), glm::vec3(0.0f, 0.0f, 0.0f), 10.0f, 45.0f, 0.1f, 100.0f, "cam1");
     core::Camera* mainCam = ActiveScene->Instantiate(cam1);
+    core::Camera cam2(glm::vec3(0.0f, 0.0f, -5.0f), glm::vec3(0.0f, 180.0f, 0.0f), 10.0f, 45.0f, 0.1f, 100.0f, "cam1");
+    core::Camera* otherCam = ActiveScene->Instantiate(cam2);
     ActiveScene->SetActiveCamera(mainCam);
 
     core::Mesh screenQuad = core::Mesh::generateQuad();
 
     ActiveScene->AddFrameBufferShaderProgram();
+    otherScene.AddFrameBufferShaderProgram();
 
     core::Model suzanne = core::AssimpLoader::loadModel("models/nonormalmonkey.obj");
     suzanne.SetName("nonnormalmonkey");
@@ -505,8 +512,6 @@ int main()
     loki.material.SetSpecularStrength(1);
     core::Model* lokiOb = ActiveScene->Instantiate(loki);
 
-
-
     core::Light light1(core::Transform(), glm::vec4(1.0f, 0.97f, 0.83f, 1.0f));
     core::Light* mainLight = ActiveScene->Instantiate(light1);
     mainLight->SetName("mainLight");
@@ -517,14 +522,28 @@ int main()
     otherLight->SetName("otherLight");
     otherLight->transform.SetPosition(glm::vec3(-3.5f, 1.5f, 0.0f));
 
+    //scene2
+    core::Model* sphereObS2 = otherScene.Instantiate(sphere);
+    sphereObS2->transform.SetPosition(glm::vec3(0.0f));
+    sphereObS2->material.SetTextureMap("../textures/mjst_metal_base_diffuse.png");
+    sphereObS2->material.SetNormalMap("../textures/mjst_metal_base_normalbump.png");
+    sphereObS2->material.SetSpecularMap("../textures/mjst_metal_base_specular.png");
+    sphereObS2->material.SetSpecularStrength(0.8f);
+
+    core::Light* lightObS2 = otherScene.Instantiate(light1);
+    lightObS2->transform.SetPosition(glm::vec3(-3.5f, 1.5f, 1.0f));
+    lightObS2->SetStrength(25);
+    lightObS2->SetColor(glm::vec4(0.2f, 0.1f, 0.9f, 1.0f));
+
+    core::Camera* cam1ObS2 = otherScene.Instantiate(cam1);
+    cam1ObS2->transform.SetPosition(glm::vec3(0.0f, 0.0f, 5.0f));
+    otherScene.SetActiveCamera(cam1ObS2);
+
     //endregion Instantiating
 
     //region BehaviourVariables
     float rotationStrength = 100.0f;
     //endregion BehaviourVariables
-
-    //region ImGuiVariables
-    std::string label = "Triangles";
 
     core::Input::Init(window);
 
@@ -559,6 +578,38 @@ int main()
         ImGui::Begin("Engine settings");
         ImGui::Text(std::to_string(frameRate).c_str());
         ImGui::BeginTabBar("SettingTabBar");
+        if (ImGui::BeginTabItem("Scenes"))
+        {
+            static int itemSelectedId = 0;
+            std::vector<const char*> items(scenes.size());
+            for (int i = 0; i < items.size(); i++)
+            {
+                items[i] = scenes[i]->GetName().c_str();
+                if (scenes[i] == ActiveScene)
+                {
+                    itemSelectedId = i;
+                }
+            }
+            const char* comboPreviewVal = items[itemSelectedId];
+            if (ImGui::BeginCombo("Active Scene", comboPreviewVal))
+            {
+                for (int i = 0; i < scenes.size(); i++)
+                {
+                    const bool isSelected = (itemSelectedId == i);
+                    if (ImGui::Selectable(items[i], isSelected))
+                    {
+                        itemSelectedId = i;
+                    }
+                    if (isSelected)
+                    {
+                        ImGui::SetItemDefaultFocus();
+                    }
+                }
+                ActiveScene = scenes[itemSelectedId];
+                ImGui::EndCombo();
+            }
+            ImGui::EndTabItem();
+        }
         if (ImGui::BeginTabItem("Rendering"))
         {
 
@@ -587,54 +638,7 @@ int main()
                 drawMode = drawModes[itemSelectedId];
                 ImGui::EndCombo();
             }
-
-            if (ImGui::CollapsingHeader("FrameBufferShaders"))
-            {
-                for (int i = 0; i < ActiveScene->GetFrameBufferShaderPrograms()->size(); i++)
-                {
-                    ImGui::PushID(i);
-                    std::string label = "Shader Program " + std::to_string(i);
-                    ImGui::BeginDisabled(ActiveScene->GetFrameBufferShaderPrograms()->size() <= 1);
-                    if (ImGui::Button("x"))
-                    {
-                        ActiveScene->RemoveFrameBufferShaderProgram(i);
-                        ImGui::EndDisabled();
-                        ImGui::PopID();
-                        continue;
-                    } ImGui::EndDisabled(); ImGui::SameLine();
-
-                    if (ImGui::TreeNode(label.c_str()))
-                    {
-                        if (ImGui::Button("...##1"))
-                        {
-                            std::string path = readFilePath(window);
-                            if (!path.empty())
-                            {
-                                ActiveScene->SetFrameBufferVertexShader(i, path);
-                            }
-                        } ImGui::SameLine();
-                        ImGui::Text(ActiveScene->GetFrameBufferVertexShaderPath(i).c_str());
-                        if (ImGui::Button("...##2"))
-                        {
-                            std::string path = readFilePath(window);
-                            if (!path.empty())
-                            {
-                                ActiveScene->SetFrameBufferFragmentShader(i, path);
-                            }
-                        } ImGui::SameLine();
-                        ImGui::Text(ActiveScene->GetFrameBufferFragmentShaderPath(i).c_str());
-                        ImGui::TreePop();
-                    }
-                    ImGui::PopID();
-                }
-                if (ImGui::Button("+"))
-                {
-                    ActiveScene->AddFrameBufferShaderProgram();
-                }
-
-            }
-
-            ImGui::PopID();
+            ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Active camera"))
         {
@@ -653,7 +657,7 @@ int main()
             {
                 cameraZoomSpeed = newCamZoomSpeed;
             }
-            ImGui::PopID();
+            ImGui::EndTabItem();
         }
         ImGui::EndTabBar();
 
@@ -673,8 +677,54 @@ int main()
             {
                 ActiveScene->SetAmbientIntensity(ambientIntensity);
             }
+            ImGui::EndTabItem();
         }
-        ImGui::EndTabItem();
+
+        if (ImGui::BeginTabItem("FrameBufferShaders"))
+        {
+            for (int i = 0; i < ActiveScene->GetFrameBufferShaderPrograms()->size(); i++)
+            {
+                ImGui::PushID(i);
+                std::string label = "Shader Program " + std::to_string(i);
+                ImGui::BeginDisabled(ActiveScene->GetFrameBufferShaderPrograms()->size() <= 1);
+                if (ImGui::Button("x"))
+                {
+                    ActiveScene->RemoveFrameBufferShaderProgram(i);
+                    ImGui::EndDisabled();
+                    ImGui::PopID();
+                    continue;
+                } ImGui::EndDisabled(); ImGui::SameLine();
+
+                if (ImGui::TreeNode(label.c_str()))
+                {
+                    if (ImGui::Button("...##1"))
+                    {
+                        std::string path = readFilePath(window);
+                        if (!path.empty())
+                        {
+                            ActiveScene->SetFrameBufferVertexShader(i, path);
+                        }
+                    } ImGui::SameLine();
+                    ImGui::Text(ActiveScene->GetFrameBufferVertexShaderPath(i).c_str());
+                    if (ImGui::Button("...##2"))
+                    {
+                        std::string path = readFilePath(window);
+                        if (!path.empty())
+                        {
+                            ActiveScene->SetFrameBufferFragmentShader(i, path);
+                        }
+                    } ImGui::SameLine();
+                    ImGui::Text(ActiveScene->GetFrameBufferFragmentShaderPath(i).c_str());
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+            if (ImGui::Button("+"))
+            {
+                ActiveScene->AddFrameBufferShaderProgram();
+            }
+            ImGui::EndTabItem();
+        }
         ImGui::EndTabBar();
 
         ImGui::BeginTabBar("Hierarchy");
