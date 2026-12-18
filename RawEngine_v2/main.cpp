@@ -738,6 +738,27 @@ int main()
                 ImGui::PopID();
                 i++;
             }
+            if (ImGui::Button("+", ImVec2(100, 0)))
+            {
+                ImGui::OpenPopup("ModelHierarchyPopup");
+            }
+            if (ImGui::BeginPopup("ModelHierarchyPopup"))
+            {
+                ImGui::Text("-Add new model-");
+                if (ImGui::Button("Sphere"))
+                {
+                    core::Model sphere = core::AssimpLoader::loadModel("models/sphere.obj");
+                    sphere.SetName("Sphere");
+                    ActiveScene->Instantiate(sphere);
+                }
+                if (ImGui::Button("Load model"))
+                {
+                    core::Model model = core::AssimpLoader::loadModel(readFilePath(window));
+                    model.SetName("Loaded model");
+                    ActiveScene->Instantiate(model);
+                }
+                ImGui::EndPopup();
+            }
             ImGui::EndTabItem();
         }
 
